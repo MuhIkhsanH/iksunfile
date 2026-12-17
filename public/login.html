@@ -1,0 +1,74 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - IksunFile</title>
+  <link rel="stylesheet" href="style_login.css">
+</head>
+<body>
+
+  <div class="login-box">
+    <h2>IksunFile</h2>
+    <p class="subtitle">Silakan login untuk melanjutkan</p>
+
+    <form id="loginForm">
+      <label>Nama Pengguna</label>
+      <input type="text" id="nama" required autocomplete="username">
+
+      <label>Password</label>
+      <input type="password" id="password" required autocomplete="current-password">
+
+      <div id="errorMsg"></div>
+
+      <button type="submit" id="loginBtn">Login</button>
+    </form>
+  </div>
+
+  <script>
+    const loginForm = document.getElementById('loginForm');
+    const loginBtn = document.getElementById('loginBtn');
+    const errorMsg = document.getElementById('errorMsg');
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      loginBtn.disabled = true;
+      loginBtn.innerText = 'Memproses...';
+      errorMsg.style.display = 'none';
+
+      try {
+        const response = await fetch('/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            nama: document.getElementById('nama').value,
+            password: document.getElementById('password').value
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(data.pesan || 'Login gagal');
+        }
+
+        localStorage.setItem('iksun_token', data.token);
+
+        window.location.href = '/';
+
+      } catch (error) {
+        errorMsg.innerText = error.message;
+        errorMsg.style.display = 'block';
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.innerText = 'Login';
+      }
+    });
+  </script>
+
+</body>
+</html>

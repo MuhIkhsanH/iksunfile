@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cloudinary File Manager</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <nav class="navbar">
+      <h2 class="navbar-title">Cloudinary Manager</h2>
+
+      <div class="navbar-user">
+        <p id="welcomeUser">Selamat datang!</p>
+
+        <button onclick="logout()" class="btn-danger" style="width: auto">
+          <i class="fa-solid fa-right-from-bracket" style="margin-right: 8px;"></i>
+          Keluar
+        </button>
+      </div>
+    </nav>
+    <div class="container">
+      <div id="statusMsg" class="status-msg"></div>
+      <div id="deleteModal" class="modal-overlay">
+        <div class="modal-box">
+          <h3>Konfirmasi Hapus</h3>
+          <p>Yakin ingin menghapus file ini?</p>
+          <p id="deleteFileName"></p>
+          <img id="deleteFilePreview" src="" alt="Preview file">
+
+          <div class="modal-actions">
+            <button class="btn-cancel" onclick="closeDeleteModal()">
+              Batal
+            </button>
+            <button class="btn-danger" onclick="confirmDelete()">Hapus</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form Upload Single/Unified -->
+      <form id="uploadForm">
+  <div class="dashboard-layout">
+
+  <div class="upload-controls">
+    <h3>Upload File</h3>
+
+    <label>Pilih File:</label>
+    <input type="file" id="fileInput" required style="position:absolute; opacity:0; width:1px; height:1px; padding:0; border:0; margin:0; pointer-events:none;">
+    <div id="pasteHint" style="margin-top:10px; padding:18px 12px; text-align:center; border:2px dashed var(--accent-soft); border-radius:10px; background:var(--bg);">
+      <i class="fa-solid fa-paste" style="font-size:32px; color:var(--accent-text);"></i>
+      <div style="margin-top:8px; font-weight:bold; color:var(--text);">Tekan Ctrl + V</div>
+      <div style="margin-top:4px; font-size:12px; color:var(--text-muted);">Tempel gambar atau file yang sudah kamu copy, langsung masuk ke kotak upload.</div>
+      <button type="button" onclick="document.getElementById('fileInput').click()" style="margin-top:10px; width:auto; padding:8px 16px;">Atau pilih file</button>
+    </div>
+    <img id="filePreview" alt="Preview file" style="display: none; max-width: 240px; max-height: 180px; margin-top: 8px; border-radius: 6px; object-fit: contain;">
+    <video id="videoPreview" controls style="display: none; max-width: 240px; max-height: 180px; margin-top: 8px; border-radius: 6px; background: #000;"></video>
+    <audio id="audioPreview" controls style="display: none; width: 100%; margin-top: 8px;"></audio>
+    <div id="fileNamePreview" style="display: none; margin-top: 8px; padding: 6px 10px; background: #121822; border: 1px solid #2a3546; border-radius: 6px; font-size: 13px; color: #f8fafc;"></div>
+    <label>Jenis Resource:</label>
+    <select id="resourceType">
+      <option value="image">Gambar (JPG, PNG, GIF, dll)</option>
+      <option value="video">Video & Audio (MP4, MP3, dll)</option>
+      <option value="raw">Dokumen / Raw File (DOCX, PDF, TXT, dll)</option>
+    </select>
+
+    <label>Nama Public ID (Opsional, jika tanpa nama akan random):</label>
+    <input type="text" id="publicId" placeholder="misal: gambar.jpg">
+
+    <div style="text-align: center;">
+  <button type="submit" id="uploadBtn">Upload Ke Cloudinary</button>
+</div>
+
+    <div class="progress-container" id="progressContainer">
+      <div class="progress-bar" id="progressBar">0%</div>
+    </div>
+  </div>
+
+  <div class="files-column">
+    <h3 class="files-heading">File Tersimpan</h3>
+
+    <div class="file-tabs">
+      <button type="button" class="file-tab active" id="tabImages" onclick="showFileTab('images')">
+  <i class="fa-solid fa-images"></i>
+  Gambar <span id="imgCount">(0)</span>
+</button>
+
+<button type="button" class="file-tab" id="tabMedia" onclick="showFileTab('media')">
+  <i class="fa-solid fa-film"></i>
+  Video & Audio <span id="mediaCount">(0)</span>
+</button>
+
+<button type="button" class="file-tab" id="tabDocuments" onclick="showFileTab('documents')">
+  <i class="fa-solid fa-file-lines"></i>
+  Dokumen <span id="rawCount">(0)</span>
+</button>
+    </div>
+
+    <div id="imagePanel" class="file-panel">
+      <input
+  type="text"
+  id="imageSearch"
+  class="image-search"
+  placeholder="Cari nama gambar..."
+  oninput="searchImages()"
+/>
+      <div class="file-list" id="imageList"></div>
+    </div>
+
+    <div id="mediaPanel" class="file-panel" hidden>
+      <div class="file-list" id="mediaList"></div>
+    </div>
+
+    <div id="documentPanel" class="file-panel" hidden>
+      <div class="file-list" id="rawList"></div>
+    </div>
+  </div>
+
+</div>
+<div id="imagePreviewOverlay" class="image-preview-overlay" onclick="closeImagePreview()">
+  <div class="image-preview-content" onclick="event.stopPropagation()">
+    <button type="button" class="preview-close" onclick="closeImagePreview()">✕</button>
+
+    <img id="previewImage" src="" alt="Preview Gambar">
+
+    <a id="previewDownload" class="btn-download" href="" download>
+      <i class="fa-solid fa-download"></i> Download
+    </a>
+  </div>
+</div>
+    <script>
+      // Proteksi halaman dashboard
+      const token = localStorage.getItem("iksun_token");
+      const payload = JSON.parse(atob(token.split(".")[1]));
+      document.getElementById("welcomeUser").textContent =
+        `Selamat datang, ${payload.nama}!`;
+
+      if (!token) {
+        window.location.replace("/login.html");
+      }
+      const statusMsg = document.getElementById("statusMsg");
+
+      function showStatus(message, isError = false) {
+        statusMsg.replaceChildren();
+        statusMsg.className = `status-msg ${isError ? "status-error" : "status-success"}`;
+        statusMsg.append(document.createTextNode(message));
+
+        if (!isError) {
+          const okButton = document.createElement("button");
+          okButton.type = "button";
+          okButton.className = "status-ok";
+          okButton.textContent = "OKE";
+          okButton.onclick = () => {
+            statusMsg.style.display = "none";
+          };
+          statusMsg.append(document.createElement("br"), okButton);
+        }
+
+        statusMsg.style.display = "block";
+
+        if (isError) {
+          setTimeout(() => {
+            statusMsg.style.display = "none";
+          }, 4000);
+        }
+      }
+
+      // Ambil data file dari server
+      async function loadFiles() {
+        try {
+          const res = await fetch("/api/files", {
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem("iksun_token")}`,
+            },
+          });
+          const data = await res.json();
+
+          if (!data.success) throw new Error(data.message);
+
+                    const fileBadge = (label) => `
+            <span style="position:absolute; top:8px; left:8px; padding:3px 9px; font-size:11px; font-weight:700; letter-spacing:0.5px; color:var(--on-accent); background:var(--accent); border-radius:999px; box-shadow:0 2px 8px rgba(0,0,0,0.25);">${label}</span>`;
+
+          const fileCard = (file, media, actions) => `
+          <div class="file-card">
+            ${media}
+            <div class="file-info">
+              <div class="file-name" title="${file.public_id}">${file.public_id}</div>
+              <span class="file-size">${(file.bytes / 1024).toFixed(2)} KB</span>
+            </div>
+            <div class="file-actions">${actions}</div>
+          </div>`;
+          // Render Gambar
+          const imageList = document.getElementById("imageList");
+          document.getElementById("imgCount").innerText =
+            `(${data.images.length})`;
+          imageList.innerHTML = data.images
+            .map(
+              (file) => `
+          <div class="file-card">
+                        
+
+
+            <div style="position:relative; margin-top:15px;">
+              <img src="${file.secure_url}" alt="${file.public_id}" style="margin-top:0; display:block; width:100%;">
+              <span style="position:absolute; top:8px; left:8px; padding:3px 9px; font-size:11px; font-weight:700; letter-spacing:0.5px; color:#1E293B; background:rgba(255,255,255,0.85); border-radius:999px; box-shadow:0 2px 8px rgba(0,0,0,0.25);">${file.format.toUpperCase()}</span>
+            </div>
+            <div class="file-info">
+              <div class="file-name" title="${file.public_id}">${file.public_id}</div>
+              <span class="file-size">${(file.bytes / 1024).toFixed(2)} KB</span>
+            </div>
+            <div class="file-actions">
+              <button type="button" class="btn-preview" onclick="openImagePreview('${file.secure_url}')">
+                <i class="fa-solid fa-eye"></i> Preview
+              </button>
+              <a class="btn-download btn-icon" href="${file.secure_url.replace("/upload/", "/upload/fl_attachment/")}" target="_blank" title="Download">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+  <path d="m7 10 5 5 5-5"/>
+  <path d="M12 15V3"/>
+</svg>
+              </a>
+              <button type="button" class="btn-danger btn-icon" onclick="deleteFile('${file.public_id}', 'image', '${file.secure_url}')" title="Hapus">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M3 6h18"/>
+  <path d="M8 6V4h8v2"/>
+  <path d="m19 6-1 14H6L5 6"/>
+  <path d="M10 11v5"/>
+  <path d="M14 11v5"/>
+</svg>
+              </button>
+            </div>
+            </div>
+        `,
+            )
+            .join("");
+
+          // Render Video & Audio
+          const mediaList = document.getElementById("mediaList");
+          const mediaFiles = data.mediaFiles || [];
+          document.getElementById("mediaCount").innerText =
+            `(${mediaFiles.length})`;
+          mediaList.innerHTML = mediaFiles
+            .map((file) => {
+              const fmt = (file.format || "").toLowerCase();
+              const isAudio = ["mp3", "wav", "ogg", "m4a", "aac"].includes(fmt);
+              return `
+          <div class="file-card">
+            ${
+              isAudio
+                ? `<audio controls src="${file.secure_url}" style="width:100%; margin:12px 0;"></audio>`
+                : `<video controls src="${file.secure_url}" style="width:100%; max-height:180px; border-radius:6px; background:#000;"></video>`
+            }
+            <div class="file-info">
+              <div class="file-name" title="${file.public_id}">${file.public_id}</div>
+              <span class="file-size">${(file.format || "-").toUpperCase()} · ${(file.bytes / 1024).toFixed(2)} KB</span>
+            </div>
+            <div class="file-actions">
+              <a class="btn-download" href="${file.secure_url.replace("/upload/", "/upload/fl_attachment/")}" target="_blank" title="Download" style="flex:1; width:auto;">
+                <i class="fa-solid fa-download"></i> Download
+              </a>
+              <button type="button" class="btn-danger" onclick="deleteFile('${file.public_id}', 'video')" title="Hapus">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        `;
+            })
+            .join("");
+          
+          // Render Raw File
+          const rawList = document.getElementById("rawList");
+          document.getElementById("rawCount").innerText =
+            `(${data.rawFiles.length})`;
+          rawList.innerHTML = data.rawFiles
+            .map(
+              (file) => `
+          <div class="file-card">
+                        ${
+                          file.public_id.toLowerCase().endsWith(".docx")
+                            ? `
+              <div style="text-align:center; margin:10px 0;">
+              <img src="/word.png" alt="Word" width="64" height="64" style="object-fit: contain;">
+              </div>
+            `
+                            : ""
+                        }
+            <div class="file-info">
+              <div class="file-name" title="${file.public_id}">${file.public_id}</div>
+              <span class="file-size">${(file.bytes / 1024).toFixed(2)} KB</span>
+            </div>
+            <div class="file-actions">
+              <a class="btn-download" href="${file.secure_url}" target="_blank" title="Download" style="flex:1; width:auto;">
+                <i class="fa-solid fa-download"></i> Download
+              </a>
+              <button type="button" class="btn-preview" onclick="copyLink('${file.secure_url}', this)" title="Copy Link" style="width:40px; min-width:40px; height:40px; padding:0; margin:0;">
+                <i class="fa-solid fa-link"></i>
+              </button>
+              <button type="button" class="btn-danger" onclick="deleteFile('${file.public_id}', 'raw')" title="Hapus">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        `,
+            )
+            .join("");
+        } catch (err) {
+          showStatus("Gagal memuat file: " + err.message, true);
+        }
+      }
+
+      // Otomatis mengisi Public ID dan menampilkan preview
+// Otomatis mengisi Public ID dari nama file
+let currentPreviewUrl = null;
+
+document.getElementById('fileInput').addEventListener('change', function () {
+    const file = this.files[0];
+    const previewImg = document.getElementById('filePreview');
+    const previewVid = document.getElementById('videoPreview');
+    const previewAud = document.getElementById('audioPreview');
+    const fileNameBox = document.getElementById('fileNamePreview');
+    const resourceSelect = document.getElementById('resourceType');
+
+    if (currentPreviewUrl) {
+        URL.revokeObjectURL(currentPreviewUrl);
+        currentPreviewUrl = null;
+    }
+
+    previewImg.removeAttribute('src');
+    previewImg.style.display = 'none';
+    previewVid.removeAttribute('src');
+    previewVid.load();
+    previewVid.style.display = 'none';
+    previewAud.removeAttribute('src');
+    previewAud.load();
+    previewAud.style.display = 'none';
+    fileNameBox.style.display = 'none';
+
+    if (file) {
+        document.getElementById('publicId').value = file.name;
+        const lowerName = file.name.toLowerCase();
+
+        if (file.type.startsWith('image/')) {
+            currentPreviewUrl = URL.createObjectURL(file);
+            previewImg.src = currentPreviewUrl;
+            previewImg.style.display = 'block';
+            resourceSelect.value = 'image';
+        } else if (file.type.startsWith('video/') || /\.(mp4|webm|mov|mkv|avi)$/i.test(lowerName)) {
+            currentPreviewUrl = URL.createObjectURL(file);
+            previewVid.src = currentPreviewUrl;
+            previewVid.style.display = 'block';
+            resourceSelect.value = 'video';
+        } else if (file.type.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|aac)$/i.test(lowerName)) {
+            currentPreviewUrl = URL.createObjectURL(file);
+            previewAud.src = currentPreviewUrl;
+            previewAud.style.display = 'block';
+            resourceSelect.value = 'video';
+        } else {
+            fileNameBox.textContent = `File terpilih: ${file.name} (${(file.size / 1024).toFixed(2)} KB)`;
+            fileNameBox.style.display = 'block';
+            resourceSelect.value = 'raw';
+        }
+    }
+});
+
+      document.addEventListener('paste', function (e) {
+    const files = e.clipboardData ? e.clipboardData.files : null;
+    if (!files || !files.length) return;
+    const input = document.getElementById('fileInput');
+    const dt = new DataTransfer();
+    dt.items.add(files[0]);
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change'));
+});
+
+// Form Handle Upload
+      document.getElementById("uploadForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const fileInput = document.getElementById("fileInput");
+        const resourceType = document.getElementById("resourceType").value;
+        const publicId = document.getElementById("publicId").value;
+        const uploadBtn = document.getElementById("uploadBtn");
+        const progressContainer = document.getElementById("progressContainer");
+        const progressBar = document.getElementById("progressBar");
+
+        if (!fileInput.files[0]) return;
+
+        const formData = new FormData();
+        formData.append("file", fileInput.files[0]);
+        formData.append("resource_type", resourceType);
+        formData.append("public_id", publicId);
+
+        uploadBtn.innerText = "Mengupload...";
+        uploadBtn.disabled = true;
+        progressContainer.style.display = "block";
+        progressBar.style.width = "0%";
+        progressBar.innerText = "0%";
+
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "/api/upload", true);
+
+        xhr.setRequestHeader(
+          "Authorization",
+          `Bearer ${localStorage.getItem("iksun_token")}`,
+        );
+
+        xhr.upload.onprogress = function (event) {
+          if (event.lengthComputable) {
+            const percentComplete = Math.round(
+              (event.loaded / event.total) * 100,
+            );
+            progressBar.style.width = percentComplete + "%";
+            progressBar.innerText = percentComplete + "%";
+          }
+        };
+
+        xhr.onload = function () {
+          uploadBtn.innerText = "Upload Ke Cloudinary";
+          uploadBtn.disabled = false;
+          progressContainer.style.display = "none";
+
+          if (xhr.status === 200) {
+            try {
+              const result = JSON.parse(xhr.responseText);
+              if (result.success) {
+                showStatus("File berhasil diupload!");
+                document.getElementById("uploadForm").reset();
+                document.getElementById("fileInput").dispatchEvent(new Event("change"));
+                loadFiles();
+              } else {
+                showStatus("Upload gagal: " + result.message, true);
+              }
+            } catch (err) {
+              showStatus("Gagal membaca respons server.", true);
+            }
+          } else {
+            showStatus("Terjadi kesalahan pada server.", true);
+          }
+        };
+
+        xhr.onerror = function () {
+          uploadBtn.innerText = "Upload Ke Cloudinary";
+          uploadBtn.disabled = false;
+          progressContainer.style.display = "none";
+          showStatus("Gagal terhubung ke server.", true);
+        };
+
+        xhr.send(formData);
+      });
+
+      // Handle Delete
+      // Handle File Tabs
+      function showFileTab(tab) {
+        const imagePanel = document.getElementById("imagePanel");
+        const mediaPanel = document.getElementById("mediaPanel");
+        const documentPanel = document.getElementById("documentPanel");
+
+        const tabImages = document.getElementById("tabImages");
+        const tabMedia = document.getElementById("tabMedia");
+        const tabDocuments = document.getElementById("tabDocuments");
+
+        imagePanel.hidden = tab !== "images";
+        mediaPanel.hidden = tab !== "media";
+        documentPanel.hidden = tab !== "documents";
+
+        tabImages.classList.toggle("active", tab === "images");
+        tabMedia.classList.toggle("active", tab === "media");
+        tabDocuments.classList.toggle("active", tab === "documents");
+      }
+
+
+              function showToast(msg, ok = true) {
+        const t = document.createElement("div");
+        t.innerHTML =
+          '<i class="fa-solid ' + (ok ? "fa-circle-check" : "fa-circle-xmark") + '"></i> ' + msg;
+        t.style.cssText =
+          "position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;align-items:center;gap:10px;padding:14px 20px;border-radius:12px;color:#fff;font-weight:600;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transform:translateY(16px);transition:opacity .25s ease,transform .25s ease;background:" +
+          (ok ? "linear-gradient(135deg,#e93b01,#df0e00)" : "linear-gradient(135deg,#df0e00,#e93b01)");
+        document.body.appendChild(t);
+        requestAnimationFrame(() => {
+          t.style.opacity = "1";
+          t.style.transform = "translateY(0)";
+        });
+        setTimeout(() => {
+          t.style.opacity = "0";
+          t.style.transform = "translateY(16px)";
+          setTimeout(() => t.remove(), 300);
+        }, 2000);
+      }
+
+        async function copyLink(url, btn) {
+        const label = btn.innerHTML;
+        try {
+          await navigator.clipboard.writeText(url);
+          btn.innerHTML = '<i class="fa-solid fa-check"></i> Tersalin';
+        } catch (err) {
+          btn.innerHTML = '<i class="fa-solid fa-xmark"></i> Gagal';
+        }
+        setTimeout(() => { btn.innerHTML = label; }, 1500);
+      }
+      
+      async function copyImage(url, btn) {
+        const label = btn.innerHTML;
+        try {
+          const res = await fetch(url);
+          const blob = await res.blob();
+          const bmp = await createImageBitmap(blob);
+          const c = document.createElement("canvas");
+          c.width = bmp.width;
+          c.height = bmp.height;
+          c.getContext("2d").drawImage(bmp, 0, 0);
+          const png = await new Promise((r) => c.toBlob(r, "image/png"));
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+          showToast("Gambar berhasil di-copy");
+          btn.innerHTML = '<i class="fa-solid fa-check"></i> Tersalin';
+        } catch (err) {
+          btn.innerHTML = '<i class="fa-solid fa-xmark"></i> Gagal';
+        }
+        setTimeout(() => { btn.innerHTML = label; }, 1500);
+      }
+
+      function openImagePreview(url) {
+    document.getElementById("previewImage").src = url;
+    document.getElementById("previewDownload").href = url.replace("/upload/", "/upload/fl_attachment/");
+    document.getElementById("imagePreviewOverlay").style.display = "flex";
+}
+
+function closeImagePreview() {
+    document.getElementById("imagePreviewOverlay").style.display = "none";
+    document.getElementById("previewImage").src = "";
+}
+
+
+
+function searchImages() {
+    const query = document.getElementById("imageSearch").value.toLowerCase().trim();
+
+    document.querySelectorAll("#imageList .file-card").forEach(card => {
+        const text = card.textContent.toLowerCase();
+        card.style.display = text.includes(query) ? "" : "none";
+    });
+}
+      let pendingDelete = null;
+
+      function deleteFile(publicId, resourceType, imageUrl = "") {
+    pendingDelete = { publicId, resourceType };
+
+    document.getElementById("deleteModal").style.display = "flex";
+    document.getElementById("deleteFileName").textContent = publicId;
+
+    const preview = document.getElementById("deleteFilePreview");
+
+    if (resourceType === "image" && imageUrl) {
+        preview.src = imageUrl;
+        preview.style.display = "block";
+    } else {
+        preview.src = "";
+        preview.style.display = "none";
+    }
+}
+
+      function closeDeleteModal() {
+        document.getElementById("deleteModal").style.display = "none";
+        pendingDelete = null;
+      }
+
+      async function confirmDelete() {
+        if (!pendingDelete) return;
+
+        const { publicId, resourceType } = pendingDelete;
+        closeDeleteModal();
+
+        try {
+          const res = await fetch("/api/delete", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${localStorage.getItem("iksun_token")}`,
+            },
+            body: JSON.stringify({
+              public_id: publicId,
+              resource_type: resourceType,
+            }),
+          });
+
+          const result = await res.json();
+
+          if (result.success) {
+            showStatus("File berhasil dihapus!");
+            loadFiles();
+          } else {
+            throw new Error(result.message);
+          }
+        } catch (err) {
+          showStatus("Gagal menghapus: " + err.message, true);
+        }
+      }
+
+      // Load data awal
+      loadFiles();
+
+      function logout() {
+        localStorage.removeItem("iksun_token");
+        window.location.replace("/login.html");
+      }
+    </script>
+  </body>
+</html>

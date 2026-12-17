@@ -1,0 +1,122 @@
+:root {
+  --bg: #f4f7ed;
+  --surface: #ffffff;
+  --border-input: #cfd8bd;
+  --text: #111827;
+  --text-muted: #6b7280;
+  --accent: #abf600;
+  --accent-rgb: 171, 246, 0;
+  --accent-2: #7ed000;
+  --accent-hover: #8fd100;
+  --on-accent: #10180a;
+  --gradient: linear-gradient(90deg, var(--accent) 0%, var(--accent-2) 100%);
+  --danger: #dc3545;
+  --shadow-card: 0 12px 28px rgba(16, 24, 10, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-family: "Anton", "Impact", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.login-box {
+  width: 90%;
+  max-width: 380px;
+  background: var(--surface);
+  padding: 28px;
+  border-radius: 12px;
+  border-top: 5px solid var(--accent);
+  box-shadow: var(--shadow-card);
+}
+
+/* Logo (CSS saja, tanpa ubah HTML) */
+.login-box::before {
+  content: "";
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 18px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' fill='none' stroke='%2310180a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3'/%3E%3C/svg%3E")
+      center / 32px no-repeat,
+    var(--gradient);
+  box-shadow: 0 8px 20px rgba(var(--accent-rgb), 0.4);
+}
+
+.login-box h2 {
+  margin: 0 0 8px;
+  text-align: center;
+}
+
+.subtitle {
+  text-align: center;
+  color: var(--text-muted);
+  margin-bottom: 28px;
+  font-size: 14px;
+}
+
+.login-box label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.login-box input {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 18px;
+  border: 1px solid var(--border-input);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+  transition: 0.2s;
+}
+
+.login-box input:focus {
+  border-color: var(--accent-2);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.25);
+}
+
+.login-box button {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 7px;
+  background: var(--gradient);
+  color: var(--on-accent);
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.login-box button:hover {
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+}
+
+.login-box button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+#errorMsg {
+  display: none;
+  color: var(--danger);
+  font-size: 13px;
+  margin-bottom: 15px;
+  text-align: center;
+}
